@@ -1,23 +1,7 @@
 <?php
-declare(strict_types=1);
-
-session_set_cookie_params([
-    'lifetime' => 0,
-    'path' => '/',
-    'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
-    'httponly' => true,
-    'samesite' => 'Lax',
-]);
 session_start();
 
 require_once __DIR__ . '/Recensione.php';
-
-set_exception_handler(static function (Throwable $exception): void {
-    error_log((string) $exception);
-    http_response_code(500);
-    echo '<!doctype html><html lang="it"><meta charset="utf-8"><title>Errore</title>';
-    echo '<p>Si è verificato un errore. Verifica che il database sia avviato e riprova.</p></html>';
-});
 
 $pdo = new PDO(
     'mysql:host=' . getenv('DB_HOST') . ';dbname=' . getenv('DB_NAME') . ';charset=utf8mb4',

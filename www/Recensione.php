@@ -1,28 +1,55 @@
 <?php
-declare(strict_types=1);
 
-final class Recensione
+class Recensione
 {
+    public $id;
+    public $idUtente;
+    public $idStadio;
+    public $evento;
+    public $dataEvento;
+    public $foto;
+    public $votoStadio;
+    public $motivazioneStadio;
+    public $votoServizi;
+    public $motivazioneServizi;
+    public $username;
+    public $stadioNome;
+    public $citta;
+    public $paese;
+
     public function __construct(
-        public ?int $id,
-        public int $idUtente,
-        public int $idStadio,
-        public string $evento,
-        public string $dataEvento,
-        public ?string $foto,
-        public int $votoStadio,
-        public string $motivazioneStadio,
-        public int $votoServizi,
-        public string $motivazioneServizi,
-        public ?string $username = null,
-        public ?string $stadioNome = null,
-        public ?string $citta = null,
-        public ?string $paese = null
+        $id,
+        $idUtente,
+        $idStadio,
+        $evento,
+        $dataEvento,
+        $foto,
+        $votoStadio,
+        $motivazioneStadio,
+        $votoServizi,
+        $motivazioneServizi,
+        $username = null,
+        $stadioNome = null,
+        $citta = null,
+        $paese = null
     ) {
+        $this->id = $id;
+        $this->idUtente = $idUtente;
+        $this->idStadio = $idStadio;
+        $this->evento = $evento;
+        $this->dataEvento = $dataEvento;
+        $this->foto = $foto;
+        $this->votoStadio = $votoStadio;
+        $this->motivazioneStadio = $motivazioneStadio;
+        $this->votoServizi = $votoServizi;
+        $this->motivazioneServizi = $motivazioneServizi;
+        $this->username = $username;
+        $this->stadioNome = $stadioNome;
+        $this->citta = $citta;
+        $this->paese = $paese;
     }
 
-    /** @return list<Recensione> */
-    public static function tutte(PDO $pdo, ?int $utenteId = null): array
+    public static function tutte($pdo, $utenteId = null)
     {
         $query = 'SELECT r.*, u.username, s.nome AS stadio_nome, s.citta, s.paese
                   FROM recensioni r
@@ -34,13 +61,22 @@ final class Recensione
         $query .= ' ORDER BY r.data_evento DESC, r.id DESC';
 
         $statement = $pdo->prepare($query);
-        $statement->execute($utenteId === null ? [] : ['utente_id' => $utenteId]);
+        if ($utenteId === null) {
+            $statement->execute();
+        } else {
+            $statement->execute(['utente_id' => $utenteId]);
+        }
         $rows = $statement->fetchAll();
 
-        return array_map(static fn (array $row): self => self::daRiga($row), $rows);
+        $reviews = [];
+        foreach ($rows as $row) {
+            $reviews[] = self::daRiga($row);
+        }
+
+        return $reviews;
     }
 
-    public static function trova(PDO $pdo, int $id): ?self
+    public static function trova($pdo, $id)
     {
         $statement = $pdo->prepare(
             'SELECT r.*, u.username, s.nome AS stadio_nome, s.citta, s.paese
@@ -52,10 +88,14 @@ final class Recensione
         $statement->execute(['id' => $id]);
         $row = $statement->fetch();
 
-        return $row === false ? null : self::daRiga($row);
+        if ($row === false) {
+            return null;
+        }
+
+        return self::daRiga($row);
     }
 
-    public function salva(PDO $pdo): void
+    public function salva($pdo)
     {
         $values = [
             'id_utente' => $this->idUtente,
@@ -96,7 +136,7 @@ final class Recensione
         $statement->execute($values);
     }
 
-    public static function elimina(PDO $pdo, int $id, int $utenteId): bool
+    public static function elimina($pdo, $id, $utenteId)
     {
         $statement = $pdo->prepare(
             'DELETE FROM recensioni WHERE id = :id AND id_utente = :utente_id'
@@ -106,9 +146,9 @@ final class Recensione
         return $statement->rowCount() === 1;
     }
 
-    private static function daRiga(array $row): self
+    private static function daRiga($row)
     {
-        return new self(
+        return new Recensione(
             (int) $row['id'],
             (int) $row['id_utente'],
             (int) $row['id_stadio'],
